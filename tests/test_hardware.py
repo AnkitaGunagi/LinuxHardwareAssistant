@@ -20,17 +20,25 @@ Model name: Intel Core i5
         result = parse_cpu_info(output)
 
         self.assertEqual(result["architecture"], "x86_64")
-        self.assertEqual(result["cpu_cores"], "8")
+        self.assertEqual(result["logical_cpus"], "8")
         self.assertEqual(result["processor"], "Intel Core i5")
 
     def test_memory_info(self):
         output = """
-Mem: 16777216000 4000000000 12000000000
+               total        used        free      shared  buff/cache   available
+Mem:     16777216000  4000000000 12000000000  100000000  500000000 12000000000
+Swap:     2000000000           0  2000000000
 """
         result = parse_memory_info(output)
 
         self.assertAlmostEqual(result["total_gb"], 15.63, places=1)
         self.assertAlmostEqual(result["used_gb"], 3.73, places=1)
+        self.assertAlmostEqual(result["free_gb"], 11.18, places=1)
+        self.assertAlmostEqual(result["available_gb"], 11.18, places=1)
+
+    def test_memory_info_unavailable(self):
+        result = parse_memory_info("Invalid memory output")
+        self.assertIn("error", result)
 
     def test_storage_info(self):
         output = """
@@ -52,6 +60,10 @@ Mem: 16777216000 4000000000 12000000000
             "nvme0n1"
         )
 
+    def test_invalid_storage_info(self):
+        result = parse_storage_info("Invalid JSON")
+        self.assertIn("error", result)
+
     def test_gpu_info(self):
         output = """
 00:02.0 VGA compatible controller: Intel Corporation Integrated Graphics
@@ -61,6 +73,13 @@ Mem: 16777216000 4000000000 12000000000
         self.assertIn(
             "Intel Corporation Integrated Graphics",
             result["gpu"]
+        )
+
+    def test_gpu_info_unavailable(self):
+        result = parse_gpu_info("No graphics devices found")
+        self.assertEqual(
+            result["gpu"],
+            ["GPU information unavailable."]
         )
 
 

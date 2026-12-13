@@ -13,7 +13,7 @@ def parse_cpu_info(output: str) -> dict:
 
     return {
         "architecture": cpu.get("Architecture", "Unknown"),
-        "cpu_cores": cpu.get("CPU(s)", "Unknown"),
+        "logical_cpus": cpu.get("CPU(s)", "Unknown"),
         "processor": cpu.get("Model name", "Unknown")
     }
 
@@ -23,16 +23,24 @@ def parse_memory_info(output: str) -> dict:
         if line.strip().startswith("Mem:"):
             values = line.split()
 
-            if len(values) >= 4:
-                total_bytes = int(values[1])
-                used_bytes = int(values[2])
-                free_bytes = int(values[3])
+            if len(values) >= 7:
+                try:
+                    total_bytes = int(values[1])
+                    used_bytes = int(values[2])
+                    free_bytes = int(values[3])
+                    available_bytes = int(values[6])
 
-                return {
-                    "total_gb": round(total_bytes / (1024 ** 3), 2),
-                    "used_gb": round(used_bytes / (1024 ** 3), 2),
-                    "free_gb": round(free_bytes / (1024 ** 3), 2)
-                }
+                    return {
+                        "total_gb": round(total_bytes / (1024 ** 3), 2),
+                        "used_gb": round(used_bytes / (1024 ** 3), 2),
+                        "free_gb": round(free_bytes / (1024 ** 3), 2),
+                        "available_gb": round(
+                            available_bytes / (1024 ** 3), 2
+                        )
+                    }
+
+                except ValueError:
+                    return {"error": "Invalid memory information."}
 
     return {"error": "Memory information unavailable."}
 
@@ -46,7 +54,7 @@ def parse_storage_info(output: str) -> dict:
             "devices": devices
         }
 
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, AttributeError):
         return {"error": "Storage information unavailable."}
 
 
